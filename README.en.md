@@ -102,3 +102,7 @@ python -B -X utf8 verify.py
 - The identifiers and links from [LeetCode Hot 100](https://leetcode.cn/studyplan/top-100-liked/) are retained in each problem's metadata. All 100 identifiers were cross-checked with a [public study list](https://diguage.github.io/leetcode/top-100-liked.html). Statements are rewritten and input/output follows the local ACM specification. Linked-list solutions are judged by serialized results, so pointer identity, in-place modification, or prescribed complexity cannot be verified.
 - Problem metadata, ACM formats and tests, some hints, and [CodeTop](https://codetop.cc) frequency snapshots come from [a pinned version of Hubert-hwk/hot100-judge](https://github.com/Hubert-hwk/hot100-judge/tree/038c0b5dd5c8198017ad2c1f1450f94317542d13), retaining the [MIT license notice](THIRD-PARTY.txt). Missing company records mean unknown. LeetCode's official hidden tests are not used, and no upstream runtime dependency is required.
 - When maintaining the problem bank, keep problem IDs stable and update bank.json, the corresponding Java files, and VERSION in bank.py together. Run full verification first. History is retained by version, and previous-version sessions are available for review only.
+
+## License
+
+This project is distributed under the [MIT License](LICENSE). Upstream material and problem-bank contributions retain the [third-party license notice](THIRD-PARTY.txt).

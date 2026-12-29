@@ -100,3 +100,7 @@ python -B -X utf8 verify.py
 - [力扣 Hot 100](https://leetcode.cn/studyplan/top-100-liked/) 的编号、链接保留在各题元数据中。另与[公开学习清单](https://diguage.github.io/leetcode/top-100-liked.html)核对 100 个编号。题意重写，输入输出按本地 ACM 定义。链表题通过序列化结果判题，无法验证指针身份、是否原地修改或指定复杂度。
 - 题目元数据、ACM 格式与测试、部分提示及 [CodeTop](https://codetop.cc) 频次快照来自 [Hubert-hwk/hot100-judge 的固定版本](https://github.com/Hubert-hwk/hot100-judge/tree/038c0b5dd5c8198017ad2c1f1450f94317542d13)，保留 [MIT 许可声明](THIRD-PARTY.txt)。缺少公司的记录表示未知。未使用力扣官方隐藏测试，也不依赖上游运行时。
 - 维护题库时保持题号稳定，同时更新 bank.json、对应 Java 文件和 bank.py 中的 VERSION。先跑全量验证。历史按版本保留，旧版场次只供回看。
+
+## 许可协议
+
+本项目采用 [MIT License](LICENSE)。上游素材与题库保留 [第三方许可声明](THIRD-PARTY.txt)。
