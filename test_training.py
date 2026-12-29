@@ -7,6 +7,7 @@ import sys
 import unittest
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
 from pathlib import Path
 
 from bank import BANK, BASE, check
@@ -82,6 +83,39 @@ class Checks(unittest.TestCase):
         self.assertNotIn("sid", self.cli("daily", choice="start"))
         self.assertEqual(self.cli("list"), [])
 
+    def test_http(self):
+        """真实日程启动工作台，只接受本场令牌和本机来源。"""
+        opened = self.cli("daily", choice="start")
+        base, fragment = opened["url"].split("/#")
+        sid, token = fragment.split(".")
+
+        def post(action, origin=base, secret=token, session=sid):
+            """向回环服务提交请求，返回状态码。"""
+            conn = HTTPConnection(base.split("//")[1], timeout=10)
+            try:
+                conn.request(
+                    "POST",
+                    "/api",
+                    json.dumps(dict(action=action, sid=session)),
+                    {
+                        "Content-Type": "application/json",
+                        "Origin": origin,
+                        "X-Session": secret,
+                    },
+                )
+                return conn.getresponse().status
+            finally:
+                conn.close()
+
+        try:
+            self.assertEqual(post("view"), 200)
+            self.assertEqual(post("view", secret=""), 403)
+            self.assertEqual(post("view", origin="https://example.org"), 403)
+            self.assertEqual(post("view", session="foreign"), 400)
+            self.assertEqual(post("result"), 400)
+        finally:
+            self.assertEqual(post("stop"), 200)
+
     def test_modes(self):
         """并发创建同一每日任务，检查草稿冲突、提示、复习、笔试交卷。"""
         with ThreadPoolExecutor(2) as pool:
@@ -101,6 +135,12 @@ class Checks(unittest.TestCase):
             "submit", **ref, rev=1, source=wrong, trusted=True, independent=True
         )
         self.assertEqual(r["verdict"], "WA")
+        self.cli("changes", after=0, fail=True)
+        rows = self.cli("changes", after=0, consent=True)
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("source", rows[0])
+        self.assertFalse(rows[0]["independent"])
+        self.assertEqual(self.cli("changes", after=rows[0]["seq"], consent=True), [])
         self.cli(
             "review",
             **ref,

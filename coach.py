@@ -198,8 +198,8 @@ def view(db, sid):
         task.update(dict(w), sample=b["cases"][0], history=[])
         if not mock and s["packet"] == "null":
             for r in db.execute(
-                "SELECT id,sid,at,verdict,source,independent,notes,elapsed,details FROM attempts WHERE problem=? ORDER BY rowid DESC LIMIT 30",
-                (k,),
+                "SELECT id,sid,at,verdict,source,independent,notes,elapsed,details FROM attempts WHERE problem=? AND (?=0 OR sid=?) ORDER BY rowid DESC LIMIT 30",
+                (k, int(s["mode"] == MODES[-1]), sid),
             ):
                 task["history"].append(dict(r))
         tasks.append(task)

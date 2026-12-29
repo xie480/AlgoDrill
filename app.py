@@ -63,12 +63,24 @@ def command(db, q, web=False):
                 and (current["mode"] != MODES[-1] or current["ended"]),
                 "请先结束模拟笔试或从独立入口打开",
             )
-        if q.get("mode") == MODES[0]:
-            return dict(sid=daily(db, dict(q, choice="start"))["sid"])
+        if q.get("mode", MODES[0]) == MODES[0]:
+            today = daily(db, dict(q, choice="start"))
+            require(today.get("sid"), "今天已跳过")
+            return dict(sid=today["sid"])
         return dict(sid=create(db, q))
     require(not web)
     if act == "daily":
         return daily(db, q)
+    if act == "changes":
+        require(
+            q.get("consent") is True and type(q.get("after")) is int and q["after"] >= 0
+        )
+        # 只导出追加的评测事实。代码、笔记、任务包不出库。
+        rows = db.execute(
+            "SELECT rowid AS seq,id,problem,at,elapsed,verdict,independent,hint,version FROM attempts WHERE rowid>? ORDER BY rowid LIMIT 100",
+            (q["after"],),
+        )
+        return [dict(r) for r in rows]
     if act == "profile":
         return profile(db)
     if act == "list":
@@ -184,9 +196,11 @@ class Handler(BaseHTTPRequestHandler):
             require(0 < length <= MAX_BODY)
             q = json.loads(self.rfile.read(length))
             require(q.get("sid") == self.server.sid)
+            if q.get("action") == "stop":
+                self.server.running = False
+                return self.reply(b"{}")
             data = transact(q, True)
             if q["action"] == "new":
-                require(data.get("sid"), "今天已跳过")
                 self.server.sid = data["sid"]
             self.reply(json.dumps(data).encode())
         except Exception as exc:
@@ -215,7 +229,9 @@ def serve(sid):
             ),
             flush=True,
         )
-        server.serve_forever()
+        server.running = True
+        while server.running:
+            server.handle_request()
 
 
 def launch(sid):
