@@ -12,7 +12,17 @@ from contextlib import closing
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from coach import BASE, MODES, connect, create, practice, profile, require
+from coach import (
+    BASE,
+    MODES,
+    OPEN_EXAMS,
+    close_expired,
+    connect,
+    create,
+    practice,
+    profile,
+    require,
+)
 from coach import get_session as getinfo
 from judge import judge
 
@@ -77,10 +87,18 @@ def command(db, q, web=False):
         )
         # 只导出追加的评测事实。代码、笔记、任务包不出库。
         rows = db.execute(
-            "SELECT rowid AS seq,id,problem,at,elapsed,verdict,independent,hint,version FROM attempts WHERE rowid>? ORDER BY rowid LIMIT 100",
-            (q["after"],),
+            "SELECT rowid AS seq,id,problem,at,elapsed,verdict,independent,hint,version, "
+            f"sid IN ({OPEN_EXAMS}) AS pending FROM attempts WHERE rowid>? ORDER BY rowid LIMIT 100",
+            (MODES[-1], q["after"]),
         )
-        return [dict(r) for r in rows]
+        # 只返回连续可见的前缀，避免客户端保存后续 seq 而永久漏读未交卷项。
+        batch = []
+        for row in rows:
+            item = dict(row)
+            if item.pop("pending"):
+                break
+            batch.append(item)
+        return batch
     if act == "profile":
         return profile(db)
     if act == "list":
@@ -142,6 +160,7 @@ def transact(q, web=False):
     """串行化写入，确保同一派发和每日任务只创建一次。"""
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        close_expired(db)
         return command(db, q, web)
 
 

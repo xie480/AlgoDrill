@@ -15,6 +15,8 @@ from judge import judge
 
 HOME = Path(os.environ.get("ALGODRILL_HOME", Path.home() / "AlgoDrillData"))
 MODES = ("每日一题", "专项训练", "错题复练", "公司专项", "模拟笔试")
+# 所有跨场次读取共用同一可见性条件，避免未交卷成绩参与历史、选题和复测关联。
+OPEN_EXAMS = "SELECT id FROM sessions WHERE mode=? AND ended IS NULL"
 STARTER = """import java.util.*;
 
 public class Main {
@@ -56,7 +58,9 @@ def profile(db):
     items = {}
     topics = {}
     for row in db.execute(
-        "SELECT problem,at,verdict,independent,elapsed,hint,notes FROM attempts ORDER BY rowid"
+        "SELECT problem,at,verdict,independent,elapsed,hint,notes FROM attempts "
+        f"WHERE sid NOT IN ({OPEN_EXAMS}) ORDER BY rowid",
+        (MODES[-1],),
     ):
         k = row["problem"]
         rec = items.setdefault(k, dict(total=0, solo=0, errors=0, streak=0, hints=0))
@@ -168,19 +172,20 @@ def create(db, opts, packet=None):
     return sid
 
 
+def close_expired(db):
+    """在当前事务按统一时间封卷，关闭页面后也能通过其他入口读取到期成绩。"""
+    db.execute(
+        "UPDATE sessions SET ended=started+60*minutes "
+        "WHERE mode=? AND ended IS NULL AND started+60*minutes<=?",
+        (MODES[-1], time.time()),
+    )
+
+
 def get_session(db, sid):
-    """返回存在的场次；到时自动封卷。"""
+    """读取当前事务中的场次，拒绝不存在的标识。"""
     s = db.execute("SELECT * FROM sessions WHERE id=?", (sid,)).fetchone()
     require(s, "没有此训练场次")
-    s = dict(s)
-    if (
-        s["mode"] == MODES[-1]
-        and not s["ended"]
-        and time.time() >= s["started"] + 60 * s["minutes"]
-    ):
-        s["ended"] = s["started"] + 60 * s["minutes"]
-        db.execute("UPDATE sessions SET ended=? WHERE id=?", (s["ended"], sid))
-    return s
+    return dict(s)
 
 
 def view(db, sid):
@@ -198,8 +203,10 @@ def view(db, sid):
         task.update(dict(w), sample=b["cases"][0], history=[])
         if not mock and s["packet"] == "null":
             for r in db.execute(
-                "SELECT id,sid,at,verdict,source,independent,notes,elapsed,details FROM attempts WHERE problem=? AND (?=0 OR sid=?) ORDER BY rowid DESC LIMIT 30",
-                (k, int(s["mode"] == MODES[-1]), sid),
+                "SELECT id,sid,at,verdict,source,independent,notes,elapsed,details FROM attempts "
+                f"WHERE problem=? AND (?=0 OR sid=?) AND sid NOT IN ({OPEN_EXAMS}) "
+                "ORDER BY rowid DESC LIMIT 30",
+                (k, int(s["mode"] == MODES[-1]), sid, MODES[-1]),
             ):
                 task["history"].append(dict(r))
         tasks.append(task)
@@ -284,7 +291,9 @@ def practice(db, q):
     now = time.time()
     require(not mock or now <= s["started"] + s["minutes"] * 60, "已到交卷时间")
     parent = db.execute(
-        "SELECT id FROM attempts WHERE problem=? ORDER BY rowid DESC LIMIT 1", (k,)
+        "SELECT id FROM attempts WHERE problem=? "
+        f"AND (sid=? OR sid NOT IN ({OPEN_EXAMS})) ORDER BY rowid DESC LIMIT 1",
+        (k, sid, MODES[-1]),
     ).fetchone()
     aid = uuid.uuid4().hex
     independent = not w["hint"] and q.get("independent") is True

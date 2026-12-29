@@ -2,6 +2,7 @@
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import unittest
@@ -115,6 +116,59 @@ class Checks(unittest.TestCase):
             self.assertEqual(post("result"), 400)
         finally:
             self.assertEqual(post("stop"), 200)
+
+    def test_mock_visibility(self):
+        """未交卷判定不可经同题历史、画像或增量流提前读取，交卷后按原序释放。"""
+        daily = self.cli("new", mode="每日一题")
+        exam = self.cli("new", mode="模拟笔试")
+        key = self.cli("view", **daily)["tasks"][0]["problem"]
+        self.assertIn(key, [t["problem"] for t in self.cli("view", **exam)["tasks"]])
+        code = (BASE / "answers" / key / "Main.java").read_text("utf8")
+        args = dict(problem=key, source=code, rev=0, trusted=True)
+        held = self.cli("submit", **exam, **args)
+        self.assertEqual(held["verdict"], "已收卷，结束后查看")
+        # 后续普通提交应立即可查，但导出游标不能越过未公布的笔试记录。
+        normal = self.cli("submit", **daily, **args)
+        self.assertEqual(normal["verdict"], "AC")
+        history = self.cli("view", **daily)["tasks"][0]["history"]
+        with self.subTest(channel="history"):
+            self.assertEqual([r["id"] for r in history], [normal["submission"]])
+        with self.subTest(channel="profile"):
+            self.assertEqual(self.cli("profile")["problems"][key]["total"], 1)
+        with self.subTest(channel="changes"):
+            self.assertEqual(self.cli("changes", after=0, consent=True), [])
+        self.cli("end", **exam)
+        self.cli("end", **exam)
+        rows = self.cli("changes", after=0, consent=True)
+        self.assertEqual(
+            [r["id"] for r in rows], [held["submission"], normal["submission"]]
+        )
+        self.assertEqual([r["verdict"] for r in rows], ["AC", "AC"])
+        self.assertEqual(self.cli("profile")["problems"][key]["total"], 2)
+        self.assertEqual(self.cli("changes", after=rows[-1]["seq"], consent=True), [])
+
+    def test_mock_deadline(self):
+        """模拟断开页面后到期，增量回读无需先打开原场次。"""
+        exam = self.cli("new", mode="模拟笔试", minutes=1)
+        key = self.cli("view", **exam)["tasks"][0]["problem"]
+        ref = dict(
+            **exam,
+            problem=key,
+            source="public class Main { int v=; }",
+            rev=0,
+            trusted=True,
+        )
+        held = self.cli("submit", **ref)
+        self.assertEqual(held["verdict"], "已收卷，结束后查看")
+        with sqlite3.connect(
+            Path(self.env["ALGODRILL_HOME"]) / "training.sqlite"
+        ) as db:
+            db.execute(
+                "UPDATE sessions SET started=started-61 WHERE id=?", (exam["sid"],)
+            )
+        self.assertEqual(self.cli("changes", after=0, consent=True)[0]["verdict"], "CE")
+        self.assertIsNotNone(self.cli("list")[0]["ended"])
+        self.cli("submit", **ref, fail=True)
 
     def test_modes(self):
         """并发创建同一每日任务，检查草稿冲突、提示、复习、笔试交卷。"""
