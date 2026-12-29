@@ -53,7 +53,7 @@ def check(key, case, out):
                 x != y
                 and min(x, y) >= 0
                 and max(x, y) < int(inp[0])
-                and int(inp[x + 1]) + int(inp[y + 1]) is int(inp[-1])
+                and int(inp[x + 1]) + int(inp[y + 1]) == int(inp[-1])
             )
         if i in (4, 295):
             return len(a) == len(b) and all(

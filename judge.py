@@ -19,7 +19,19 @@ ROOT = Path(os.environ.get("ALGODRILL_TEMP", r"D:\Codex\AlgoDrill\runs"))
 OUTPUT = 262144
 MIB = 1024**2
 COMPILE, RUN = 15, 3
-JDK = Path(os.environ.get("ALGODRILL_JDK", r"F:\JDK")) / "bin"
+
+
+def locate_jdk():
+    """仅使用已配置的完整 JDK，避免将 PATH 中的启动器代理误作安装目录。"""
+    root = Path(os.environ.get("ALGODRILL_JDK", os.environ.get("JAVA_HOME", "")))
+    if not root.is_absolute() or not all(
+        (root / "bin" / name).is_file() for name in ("java.exe", "javac.exe")
+    ):
+        raise ValueError("请将 ALGODRILL_JDK 或 JAVA_HOME 设为完整 JDK 绝对路径")
+    return root / "bin"
+
+
+JDK = locate_jdk()
 
 
 def limits(seconds, memory):

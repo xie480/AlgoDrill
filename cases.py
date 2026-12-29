@@ -3,6 +3,7 @@
 import itertools
 import math
 import random
+import statistics
 
 
 def extra(key, large):
@@ -10,6 +11,8 @@ def extra(key, large):
     i = int(key)
     rng = random.Random(i + large * 10000)
     n = 2048 if large else 9
+    if i in (5, 31, 75):
+        n = min(n, {5: 999, 31: 100, 75: 300}[i])
     x = rng.randint(2, 8)
     a = [rng.randint(1, 99) for _ in range(n)]
 
@@ -32,9 +35,7 @@ def extra(key, large):
     if i == 3:
         return case("ab" * n + "c", 3)
     if i == 4:
-        return case(
-            f"{n} 1\n{line(sorted(a))}\n{x}", __import__("statistics").median(a + [x])
-        )
+        return case(f"{n} 1\n{line(sorted(a))}\n{x}", statistics.median(a + [x]))
     if i == 5:
         return case("a" * n + "b", "a" * n)
     if i == 11:
@@ -42,7 +43,7 @@ def extra(key, large):
     if i == 15:
         return array([0] * n, "0 0 0")
     if i == 17:
-        s = "79" * (2 if large else 1)
+        s = "7979" if large else "97"
         return case(
             s,
             "\n".join(
@@ -59,7 +60,7 @@ def extra(key, large):
     if i == 21:
         return array(sorted(a), line(sorted(a + [x])), f"\n1\n{x}")
     if i == 22:
-        k = 8 if large else 4
+        k = 8 if large else 5
 
         def valid(s):
             """括号余额不能为负且结束归零。"""
@@ -180,7 +181,7 @@ def extra(key, large):
     if i == 62:
         return case(f"2 {min(n, 100)}", min(n, 100))
     if i == 70:
-        k = 45 if large else x
+        k = 44 if large else 12
         return case(k, sum(math.comb(k - j, j) for j in range(k // 2 + 1)))
     if i in (72, 1143):
         k = min(500, n)
@@ -257,7 +258,8 @@ def extra(key, large):
         s = "abcdefghijklmnop" if large else "xyz"
         return case(s, line(s))
     if i == 136:
-        return array(a + a + [0], 0)
+        v = rng.sample(range(1, 30000), n)
+        return array(v + v + [0], 0)
     if i == 138:
         rows = "\n".join(f"{v} {j}" for j, v in enumerate(a))
         return case(f"{n}\n{rows}", rows)
