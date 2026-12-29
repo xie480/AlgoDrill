@@ -88,6 +88,8 @@ Use a version of [InterviewPilot](https://github.com/xie480/InterviewPilot) that
 
 Designed for one user on one machine. A Job Object cannot restrict arbitrary file reads and writes, network access, or activity under the same account. Memory classification uses JVM errors and peak measurements. Do not run untrusted code. Changing the database directory does not migrate existing data automatically. Code and personal information are not uploaded. With consent, `{"action":"changes","after":0,"consent":true}` incrementally reads up to 100 judging facts by seq, without source code, review notes, or task packages. There is no background cloud synchronization.
 
+Until a mock assessment ends, its submissions stay out of other sessions’ histories and the skill profile. Incremental export pauses at the first pending submission, including any later records. After hand-in or timeout, resume from the last seq received.
+
 ## Verification and sources
 
 ```powershell
