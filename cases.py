@@ -6,11 +6,13 @@ import random
 import statistics
 
 
-def extra(key, large):
+def extra(key, kind):
     """按题号与规模返回输入和独立计算的预期结果。"""
     i = int(key)
-    rng = random.Random(i + large * 10000)
-    n = 2048 if large else 9
+    large = kind == "scale"
+    varied = kind == "random"
+    rng = random.Random(i + {"edge": 0, "scale": 10000, "random": 20000}[kind])
+    n = rng.randint(15, 80) if varied else 2048 if large else 9
     if i in (5, 31, 75):
         n = min(n, {5: 999, 31: 100, 75: 300}[i])
     x = rng.randint(2, 8)
@@ -28,6 +30,53 @@ def extra(key, large):
         """编码有长度前缀的数组及附加参数。"""
         return case(f"{len(values)}{header}\n{line(values)}{suffix}", out)
 
+    # 随机小规模序列可以枚举全部区间，用作不同于 Java 解法的独立基准。
+    if varied and i in (3, 5, 32):
+        s = "".join(rng.choices("()" if i == 32 else "abcde", k=n))
+        pieces = [s[start:r] for start in range(n) for r in range(start + 1, n + 1)]
+        if i == 3:
+            return case(s, max(len(t) for t in pieces if len(set(t)) == len(t)))
+        if i == 5:
+            return case(s, max((t for t in pieces if t == t[::-1]), key=len))
+
+        def paired(t):
+            """反复约去相邻括号，判断片段能否完全匹配。"""
+            while "()" in t:
+                t = t.replace("()", "")
+            return not t
+
+        return case(s, max((len(t) for t in pieces if paired(t)), default=0))
+    if varied and i in (53, 560, 152):
+        nums = [rng.randint(-2, 2) for _ in range(min(n, 20))]
+        parts = [
+            nums[start:r]
+            for start in range(len(nums))
+            for r in range(start + 1, len(nums) + 1)
+        ]
+        if i == 560:
+            return array(nums, sum(sum(t) == x for t in parts), f"\n{x}")
+        return array(nums, max((math.prod if i == 152 else sum)(t) for t in parts))
+    if varied and i == 11:
+        return array(
+            a, max((j - k) * min(a[k], a[j]) for j in range(n) for k in range(j))
+        )
+    if varied and i == 42:
+        return array(a, sum(min(max(a[: j + 1]), max(a[j:])) - a[j] for j in range(n)))
+    if varied and i == 84:
+        return array(
+            a, max((j - k) * min(a[k:j]) for j in range(1, n + 1) for k in range(j))
+        )
+    if varied and i == 121:
+        return array(a, max(a[j] - a[k] for j in range(n) for k in range(j + 1)))
+    if varied and i == 739:
+        temp = [30 + v % 70 for v in a]
+        return array(
+            temp,
+            line(
+                next((j - k for j in range(k + 1, n) if temp[j] > v), 0)
+                for k, v in enumerate(temp)
+            ),
+        )
     if i == 1:
         return array(a + [0, -x], f"{n} {n + 1}", f"\n{-x}")
     if i == 2:
@@ -43,7 +92,7 @@ def extra(key, large):
     if i == 15:
         return array([0] * n, "0 0 0")
     if i == 17:
-        s = "7979" if large else "97"
+        s = "".join(rng.choices("79", k=3)) if varied else "7979" if large else "97"
         return case(
             s,
             "\n".join(
@@ -60,7 +109,7 @@ def extra(key, large):
     if i == 21:
         return array(sorted(a), line(sorted(a + [x])), f"\n1\n{x}")
     if i == 22:
-        k = 8 if large else 5
+        k = rng.randint(6, 7) if varied else 8 if large else 5
 
         def valid(s):
             """括号余额不能为负且结束归零。"""
@@ -105,7 +154,7 @@ def extra(key, large):
     if i == 35:
         return array(range(n), n, f"\n{n + 1}")
     if i == 39:
-        k = 40 if large else 10
+        k = 2 * rng.randint(7, 18) if varied else 40 if large else 10
         return array(
             [2, 3],
             "\n".join(
@@ -131,7 +180,7 @@ def extra(key, large):
         )
         return array(v, "\n".join(map(line, rows)))
     if i in (48, 54, 64, 73, 74, 240, 994):
-        m = 40 if large else 3
+        m = rng.randint(5, 17) if varied else 40 if large else 3
         row = line([x if i != 994 else 1] * m)
         matrix = "\n".join([row] * m)
         header = f"{m} {m}\n"
@@ -159,7 +208,7 @@ def extra(key, large):
     if i == 49:
         return array(["ab", "ba"] * n, line(["ba", "ab"] * n))
     if i == 51:
-        k = 8 if large else 3
+        k = rng.randint(6, 7) if varied else 8 if large else 3
         return case(
             k,
             "\n".join(
@@ -181,7 +230,7 @@ def extra(key, large):
     if i == 62:
         return case(f"2 {min(n, 100)}", min(n, 100))
     if i == 70:
-        k = 44 if large else 12
+        k = rng.randint(13, 39) if varied else 44 if large else 12
         return case(k, sum(math.comb(k - j, j) for j in range(k // 2 + 1)))
     if i in (72, 1143):
         k = min(500, n)
@@ -192,12 +241,12 @@ def extra(key, large):
     if i == 76:
         return case("b" * n + "ca\nac", "ca")
     if i == 79:
-        m = 6 if large else 2
+        m = rng.randint(3, 5) if varied else 6 if large else 2
         return case(f"{m} {m}\n" + ("A" * m + "\n") * m + "A" * m, "true")
     if i == 84:
         return array([x] * n, n * x)
     if i in (94, 98, 101, 102, 104, 105, 108, 114, 124, 199, 226, 230, 236, 437, 543):
-        h = 10 if large else 3
+        h = rng.randint(4, 8) if varied else 10 if large else 3
         n = 2**h - 1
 
         def tree(left, r):
@@ -235,7 +284,7 @@ def extra(key, large):
         }
         return case(f"{n}\n{bfs}" + {230: f"\n{n}", 236: f"\n1 {n}"}.get(i, ""), out[i])
     if i == 118:
-        k = 30 if large else x
+        k = rng.randint(10, 24) if varied else 30 if large else x
         return case(
             k, "\n".join(line(math.comb(j, b) for b in range(j + 1)) for j in range(k))
         )
@@ -255,7 +304,13 @@ def extra(key, large):
             ),
         )
     if i == 131:
-        s = "abcdefghijklmnop" if large else "xyz"
+        s = (
+            "".join(rng.sample("abcdefghijklmnopqrstuvwxyz", 10))
+            if varied
+            else "abcdefghijklmnop"
+            if large
+            else "xyz"
+        )
         return case(s, line(s))
     if i == 136:
         v = rng.sample(range(1, 30000), n)
@@ -291,7 +346,7 @@ def extra(key, large):
     if i == 198:
         return array([x] * min(n, 100), x * ((min(n, 100) + 1) // 2))
     if i == 200:
-        m = 100 if large else 4
+        m = 2 * rng.randint(5, 23) if varied else 100 if large else 4
         return case(
             f"{m} {m}\n" + "\n".join(["10" * (m // 2), "01" * (m // 2)] * (m // 2)),
             m * m // 2,
@@ -313,7 +368,7 @@ def extra(key, large):
             a, line(max(a[j : j + x]) for j in range(n - x + 1)), header=f" {x}"
         )
     if i == 279:
-        return case(10000 if large else 9, 1)
+        return case(n * n if varied else 10000 if large else 9, 1)
     if i == 283:
         return array(a + [0] + a, line(a + a + [0]))
     if i == 287:
@@ -321,7 +376,9 @@ def extra(key, large):
     if i == 300:
         return array(sorted(a), len(set(a)))
     if i == 322:
-        return array([2, 4], -1, header=f" {9999 if large else 7}")
+        return array(
+            [2, 4], -1, header=f" {2 * n + 1 if varied else 9999 if large else 7}"
+        )
     if i == 347:
         return array(a + [0] * (n + 1), 0, header=" 1")
     if i == 394:

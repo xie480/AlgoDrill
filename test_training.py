@@ -48,7 +48,7 @@ class Checks(unittest.TestCase):
                 self.assertTrue(check(k, c, c["output"]), k)
                 if "kind" in c:
                     self.assertEqual(
-                        extra(k, c["kind"] == "scale"),
+                        extra(k, c["kind"]),
                         dict(input=c["input"], output=c["output"]),
                         k,
                     )
