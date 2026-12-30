@@ -15,6 +15,8 @@ import win32event
 import win32job as job
 import win32process
 
+from preflight import detect_nontermination
+
 ROOT = Path(os.environ.get("ALGODRILL_TEMP", r"D:\Codex\AlgoDrill\runs"))
 OUTPUT = 262144
 MIB = 1024**2
@@ -182,6 +184,14 @@ def judge(source, cases, check=None, *, trusted=False):
             if build["verdict"] == "RE":
                 build["verdict"] = "CE"
             return dict(build, passed=0, total=len(cases))
+        # 静态结论只用于运行前拦截，不冒充一次实际运行测量。
+        blocked = detect_nontermination(source)
+        if blocked:
+            verdict, message = blocked
+            return dict(
+                verdict=verdict, stdout="", stderr=message, ms=0, mib=0,
+                passed=0, total=len(cases), resources=[], preflight=True,
+            )
         details = []
         for case in cases:
             result = execute(

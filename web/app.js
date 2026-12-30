@@ -71,16 +71,19 @@ async function save() {
   dirty = editor.value !== source;
   $("saved").textContent = dirty ? "正在编辑" : "✓ 已保存";
 }
-// 用户修改后延迟写入，任何代码改动都取消信任勾选。
+// 手动编辑保留本题信任；外部粘贴或拖入的新代码必须重新确认。
 function edited() {
   paint();
   dirty = true;
-  $("trust").checked = false;
   $("saved").textContent = "未保存";
   clearTimeout(timer);
   timer = setTimeout(() => enqueue(save), 400);
 }
 editor.oninput = edited;
+for (const event of ["paste", "drop"])
+  editor.addEventListener(event, () => {
+    $("trust").checked = false;
+  });
 editor.onscroll = scrollCode;
 editor.onkeydown = (e) => {
   if (editor.readOnly) return;
@@ -170,6 +173,7 @@ setInterval(tick, 1000);
 $("reset").onclick = () => {
   if (confirm("将当前草稿恢复为 Java 模板？")) {
     editor.value = state.starter;
+    $("trust").checked = false;
     edited();
   }
 };
@@ -208,8 +212,8 @@ for (const id of ["run", "submit", "sample"])
           independent: $("own").checked,
         });
         $("status").textContent =
-          r.verdict +
-          (r.total
+          (r.preflight ? "运行前拦截 · " + r.verdict : r.verdict) +
+          (!r.preflight && r.total
             ? "　" +
               r.passed +
               "/" +

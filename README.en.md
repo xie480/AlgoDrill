@@ -38,7 +38,7 @@ Keep the temporary key in the URL private. Click **退出 (Exit)** in the upper 
 
 ## Practice and review
 
-Read problem input from standard input and write only the answer to standard output in the editor. After changing the code, confirm again that its source is trusted. Run the samples, then check boundaries with custom inputs before submitting for judging. Only formal submissions update your proficiency profile. The runtime and memory values on the right reflect the actual measurements of the final or failing test group; expand the per-group resource details to view passing groups.
+Read problem input from standard input and write only the answer to standard output in the editor. Once trusted for the current problem, manual editing retains the confirmation. Pasting, dropping, resetting, switching problems, or reopening the page requires renewed confirmation. After compilation and before execution, obvious non-terminating loops and unconditional direct recursion are checked; blocked runs are not recorded as judged submissions. Other cases remain protected by the three-second per-case timeout and Job Object limits. Run the samples, then check boundaries with custom inputs before submitting for judging. Only formal submissions update your proficiency profile. The runtime and memory values on the right reflect the actual measurements of the final or failing test group; expand the per-group resource details to view passing groups.
 
 | Mode | How to use |
 | --- | --- |

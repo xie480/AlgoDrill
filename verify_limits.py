@@ -4,7 +4,7 @@ from judge import judge
 
 PROGRAMS = {
     "CE": "int x=;",
-    "TLE": "while(true){}",
+    "TLE": "while(System.nanoTime()!=0){}",
     "MLE": "byte[] a=new byte[200000000];",
     "OLE": 'while(true)System.out.println("x".repeat(1000));',
     "RE": "throw new RuntimeException();",

@@ -286,7 +286,7 @@ def practice(db, q):
         None if act == "run" else partial(check, k),
         trusted=q.get("trusted"),
     )
-    if act != "submit":
+    if act != "submit" or result.get("preflight"):
         return result
     now = time.time()
     require(not mock or now <= s["started"] + s["minutes"] * 60, "已到交卷时间")
