@@ -35,6 +35,23 @@ ASSETS = {
 }
 
 
+def unique_fields(pairs):
+    """按解码后的字段名构造对象，发现同一层重复字段即拒绝整个请求。"""
+    obj = {}
+    for key, value in pairs:
+        require(key not in obj, "JSON 对象包含重复字段")
+        obj[key] = value
+    return obj
+
+
+def parse_request(raw):
+    """在路由和开库之前校验请求字节数及所有嵌套对象，返回请求字典。"""
+    require(0 < len(raw) <= MAX_BODY, f"请求体须为 1 至 {MAX_BODY} 字节")
+    request = json.loads(raw, object_pairs_hook=unique_fields)
+    require(isinstance(request, dict), "请求必须是 JSON 对象")
+    return request
+
+
 def daily(db, q):
     """按本地日期记录询问和选择，过期日期不再补发。"""
     today = str(date.today())
@@ -213,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers["Content-Length"])
             require(0 < length <= MAX_BODY)
-            q = json.loads(self.rfile.read(length))
+            q = parse_request(self.rfile.read(length))
             require(q.get("sid") == self.server.sid)
             if q.get("action") == "stop":
                 self.server.running = False
@@ -280,7 +297,8 @@ if __name__ == "__main__":
         if sys.argv[1:2] == ["serve"]:
             serve(sys.argv[2])
         else:
-            q = json.loads(sys.stdin.buffer.read())
+            # 多读一个字节即可识别超限，避免按无限长输入分配内存。
+            q = parse_request(sys.stdin.buffer.read(MAX_BODY + 1))
             if q["action"] == "open":
                 data = dict(sid=q["sid"])
             else:
