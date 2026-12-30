@@ -56,7 +56,7 @@ Ordinary practice provides hints incrementally on request. Timed assessments and
 
 Provide the entire project to your host as a local Skill directory, with [SKILL.md](SKILL.md) as its entry point. You can run directly from source. No automated task is created unless a reminder time is configured. The host invokes the agent at the user's confirmed local time; the CLI handles that day's choices and session recovery. The "remind me later" action returns a Unix timestamp 30 minutes ahead and does not issue a delayed reminder on the following day.
 
-For example, tell your agent, "Give me a frequently asked Tencent question today, but don't give me hints yet," or "Run a 60-minute mock assessment." You can also create a topic practice session through the CLI, then pass the returned sid to open. PowerShell pipelines containing Chinese JSON should use UTF-8.
+For example, tell your agent, "Give me a frequently asked Tencent question today, but don't give me hints yet," or "Run a 60-minute mock assessment." You can also create a topic practice session through the CLI, then pass the returned sid to open. PowerShell pipelines containing Chinese JSON should use UTF-8. The CLI and loopback HTTP endpoint each accept one JSON object of up to 1 MiB per request. A duplicate field name within any object, including a nested one, causes the entire request to be rejected before execution.
 
 The Chinese mode and topic values in these CLI examples are intentional and must not be translated: `专项训练` means topic practice; `滑动窗口` means sliding window.
 

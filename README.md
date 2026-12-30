@@ -56,7 +56,7 @@ if ($today.url) { Start-Process $today.url } else { $today }
 
 将整个项目作为本地 Skill 目录提供给宿主，入口为 [SKILL.md](SKILL.md)。支持直接用源码运行。没有配置提醒时间时不会创建自动任务。宿主负责按用户确认的本地时间唤起 Agent，CLI 负责当天选择与恢复。稍后提醒返回 30 分钟后的 Unix 时间，跨天不补发。
 
-可以对 Agent 说“今天练一道腾讯高频题，先别提示我”，或“用 60 分钟做一套模拟笔试”。也可以从 CLI 创建专项，然后将返回的 sid 传给 open。中文 JSON 在 PowerShell 管道中应使用 UTF-8。
+可以对 Agent 说“今天练一道腾讯高频题，先别提示我”，或“用 60 分钟做一套模拟笔试”。也可以从 CLI 创建专项，然后将返回的 sid 传给 open。中文 JSON 在 PowerShell 管道中应使用 UTF-8。CLI 和回环 HTTP 每次接收一个不超过 1 MiB 的 JSON 对象。任何一层对象内出现重复字段名，整条请求都会在执行前被拒绝。
 
 ```powershell
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
