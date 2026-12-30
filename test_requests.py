@@ -105,21 +105,22 @@ class RequestBoundary(unittest.TestCase):
         base, fragment = opened["url"].split("/#")
         sid, secret = fragment.split(".")
 
-        def post(raw):
-            """在当前场次提交原始字节，返回状态及响应对象。"""
+        def post(raw, *, headers_only=False):
+            """按原始长度发送请求。预检只发头，完整超限请求只读取状态行和响应头。"""
+            headers = {
+                "Content-Type": "application/json",
+                "Origin": base,
+                "X-Session": secret,
+                "Content-Length": str(len(raw)),
+            }
+            if headers_only:
+                headers["Expect"] = "100-continue"
             conn = HTTPConnection(base.split("//")[1], timeout=30)
             try:
-                conn.request(
-                    "POST",
-                    "/api",
-                    raw,
-                    {
-                        "Content-Type": "application/json",
-                        "Origin": base,
-                        "X-Session": secret,
-                    },
-                )
+                conn.request("POST", "/api", None if headers_only else raw, headers)
                 reply = conn.getresponse()
+                if len(raw) > LIMIT and not headers_only:
+                    return reply.status, None
                 return reply.status, json.loads(reply.read())
             finally:
                 conn.close()
@@ -133,9 +134,31 @@ class RequestBoundary(unittest.TestCase):
                 b',"consent":false,"consent":true}',
             ):
                 self.assertEqual(post(prefix + tail), (400, {"error": DUPLICATE}))
-            payload = (prefix + b"}").ljust(LIMIT)
-            self.assertEqual(post(payload)[0], 200)
-            self.assertEqual(post(payload + b" ")[0], 400)
+            view = prefix + b"}"
+            before = post(view)[1]["tasks"][0]
+            save = dict(
+                action="save",
+                sid=sid,
+                problem=before["problem"],
+                rev=before["rev"],
+                source="size probe",
+            )
+            payload = json.dumps(save).encode().ljust(LIMIT)
+            oversized = payload + b" "
+            # 先验证服务仅凭长度就明确拒绝，不依赖 Windows 是否丢弃未读正文。
+            self.assertEqual(post(oversized, headers_only=True)[0], 400)
+            try:
+                self.assertEqual(post(oversized)[0], 400)
+            except (ConnectionAbortedError, ConnectionResetError) as exc:
+                # 服务在读取正文前关闭连接，Windows 可能在发送或接收阶段中断。
+                if getattr(exc, "winerror", None) not in (10053, 10054):
+                    raise
+            # 无论收到 400 还是连接中断，都须核实原场次未写入且服务可继续读写。
+            status, state = post(view)
+            self.assertEqual(status, 200)
+            self.assertEqual(state["tasks"][0], before)
+            self.assertEqual(post(payload), (200, before["rev"] + 1))
+            self.assertEqual(post(view)[1]["tasks"][0]["draft"], save["source"])
         finally:
             self.assertEqual(
                 post(json.dumps(dict(action="stop", sid=sid)).encode())[0], 200
