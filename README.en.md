@@ -1,10 +1,10 @@
-# AlgoDrill
+<h1 align="center">AlgoDrill</h1>
 
-[简体中文](README.md) · [English](README.en.md)
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 **Practice Java coding interviews and assessments on Windows.** Pick a problem from Hot 100 each day, write a complete `Main` class in your browser, then compile and judge it with your local JDK. Review your original code, hint history, and next review date afterward.
 
-[Quick start](#quick-start) · [Practice and review](#practice-and-review) · [Using the Skill](#using-the-skill) · [Data and security](#data-and-security) · [Verification and sources](#verification-and-sources)
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#practice-and-review">Practice and review</a> · <a href="#using-the-skill">Using the Skill</a> · <a href="#data-and-security">Data and security</a> · <a href="#verification-and-sources">Verification and sources</a></p>
 
 ![Real browser test. Problem 3 on the left, Java editor in the middle, and eight passing test groups on the right](assets/workbench.png)
 

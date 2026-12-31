@@ -1,10 +1,10 @@
-# AlgoDrill
+<h1 align="center">AlgoDrill</h1>
 
-[简体中文](README.md) · [English](README.en.md)
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
 **在 Windows 上练 Java 笔试。** 每天从 Hot 100 选一道题，在浏览器写完整的 `Main`，用本机 JDK 编译和判题。练完可以回看当时的代码、提示记录和下次复习日期。
 
-[快速开始](#快速开始) · [练习与复盘](#练习与复盘) · [使用 Skill](#使用-skill) · [数据与安全](#数据与安全) · [验证与来源](#验证与来源)
+<p align="center"><a href="#快速开始">快速开始</a> · <a href="#练习与复盘">练习与复盘</a> · <a href="#使用-skill">使用 Skill</a> · <a href="#数据与安全">数据与安全</a> · <a href="#验证与来源">验证与来源</a></p>
 
 ![浏览器实测。左侧为第 3 题，中间为 Java 编辑器，右侧是 8 组通过的结果](assets/workbench.png)
 
